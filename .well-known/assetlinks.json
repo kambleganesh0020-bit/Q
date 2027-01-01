@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.ganeshkamble.killerahasya",
+        "sha256_cert_fingerprints": ["13:2B:BB:01:EF:05:E9:FA:82:6A:2C:3B:A1:B3:52:B0:C1:7C:D1:D5:E1:D2:61:56:08:7F:F3:B6:4D:0C:33:33"]
+      }
+    }]
