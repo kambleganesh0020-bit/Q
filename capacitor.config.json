@@ -1,0 +1,9 @@
+{
+  "appId": "com.example.killerahasya",
+  "appName": "Kille Rahasya",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}
