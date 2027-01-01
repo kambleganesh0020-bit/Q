@@ -1,0 +1,1991 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Kille Rahasya — Adventure Mystery Runner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #0b1020;
+      --panel: rgba(15, 22, 42, 0.88);
+      --panel-border: rgba(245, 198, 92, 0.35);
+      --gold: #f6c453;
+      --gold-soft: #ffe194;
+      --teal: #38e4c8;
+      --danger: #ff6b6b;
+      --text: #f3f5fc;
+      --muted: #aeb8d4;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    #game-root {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background: linear-gradient(180deg, #0d1530 0%, #1d2747 65%, #121728 100%);
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* HUD */
+    .hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 12px 16px;
+      pointer-events: none;
+      z-index: 10;
+      gap: 10px;
+    }
+
+    .hud-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(10, 16, 32, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(8px);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+    }
+
+    .pill.gold {
+      border-color: rgba(246, 196, 83, 0.45);
+      color: var(--gold-soft);
+    }
+
+    .pill.teal {
+      border-color: rgba(56, 228, 200, 0.45);
+      color: #a9fff0;
+    }
+
+    .hearts {
+      display: inline-flex;
+      gap: 3px;
+      font-size: 15px;
+      line-height: 1;
+    }
+
+    .icon-btn {
+      pointer-events: auto;
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(10, 16, 32, 0.75);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 8px 11px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(25, 36, 68, 0.9);
+      border-color: rgba(246, 196, 83, 0.5);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Toast */
+    #toast {
+      position: absolute;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-12px);
+      background: rgba(14, 24, 48, 0.92);
+      border: 1px solid rgba(56, 228, 200, 0.55);
+      color: #dcfff9;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 25;
+      max-width: min(92vw, 520px);
+      text-align: center;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Touch controls */
+    .touch-controls {
+      position: absolute;
+      bottom: 18px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+      z-index: 12;
+    }
+
+    .touch-btn {
+      pointer-events: auto;
+      appearance: none;
+      border: 1.5px solid rgba(246, 196, 83, 0.45);
+      background: rgba(12, 19, 38, 0.58);
+      color: var(--gold-soft);
+      border-radius: 18px;
+      padding: 14px 24px;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.12s ease;
+    }
+
+    .touch-btn:active, .touch-btn.pressed {
+      transform: scale(0.94);
+      background: rgba(246, 196, 83, 0.28);
+    }
+
+    /* Subtle hint strip */
+    .controls-hint {
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      color: rgba(215, 224, 248, 0.65);
+      pointer-events: none;
+      z-index: 9;
+      white-space: nowrap;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+    }
+
+    @media (max-width: 640px) {
+      .controls-hint { display: none; }
+      .pill { font-size: 12px; padding: 6px 10px; }
+      .icon-btn { padding: 6px 9px; font-size: 12px; }
+      .touch-btn { padding: 14px 20px; font-size: 14px; }
+    }
+
+    /* Modals / Overlays */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: radial-gradient(circle at 50% 35%, rgba(18, 28, 56, 0.62), rgba(7, 10, 22, 0.86));
+      backdrop-filter: blur(6px);
+      z-index: 30;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 480px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 22px;
+      padding: 26px 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      text-align: center;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(56, 228, 200, 0.14);
+      border: 1px solid rgba(56, 228, 200, 0.45);
+      color: var(--teal);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .title {
+      font-size: clamp(26px, 5vw, 36px);
+      font-weight: 800;
+      margin: 4px 0 8px;
+      letter-spacing: -0.02em;
+      background: linear-gradient(180deg, #fff5d6 0%, #f6c453 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--muted);
+      margin: 0 0 18px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 16px 0 20px;
+    }
+
+    .stat-box {
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 10px 8px;
+    }
+
+    .stat-val {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--gold-soft);
+    }
+
+    .stat-lbl {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      appearance: none;
+      border: none;
+      border-radius: 14px;
+      padding: 13px 20px;
+      font-size: 15px;
+      font-weight: 800;
+      color: #16120a;
+      background: linear-gradient(135deg, #ffe299 0%, #f6c453 55%, #e59b2d 100%);
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(246, 196, 83, 0.3);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.06);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-secondary {
+      width: 100%;
+      margin-top: 10px;
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 11px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    /* Riddle choices */
+    .riddle-box {
+      text-align: left;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(246, 196, 83, 0.25);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin: 12px 0 16px;
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: #eef2ff;
+    }
+
+    .choice-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-bottom: 12px;
+    }
+
+    .choice-btn {
+      width: 100%;
+      text-align: left;
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      border-radius: 13px;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+    }
+
+    .choice-btn:hover {
+      background: rgba(246, 196, 83, 0.14);
+      border-color: rgba(246, 196, 83, 0.55);
+    }
+
+    .choice-btn.wrong {
+      border-color: rgba(255, 107, 107, 0.8);
+      background: rgba(255, 107, 107, 0.18);
+      color: #ffd7d7;
+    }
+
+    .choice-btn.correct {
+      border-color: rgba(56, 228, 200, 0.85);
+      background: rgba(56, 228, 200, 0.22);
+      color: #d6fff7;
+    }
+
+    .riddle-feedback {
+      font-size: 13px;
+      min-height: 20px;
+      color: var(--teal);
+      font-weight: 600;
+    }
+
+    /* Journal */
+    .journal-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      text-align: left;
+      margin: 12px 0 16px;
+    }
+
+    .journal-item {
+      padding: 11px 13px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .journal-item.locked {
+      opacity: 0.5;
+    }
+
+    .journal-item-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--gold-soft);
+      margin-bottom: 3px;
+    }
+
+    .journal-item-desc {
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .key-legend {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin: 10px 0 18px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 11px;
+      margin-right: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-root">
+    <canvas id="gameCanvas" aria-label="Kille Rahasya running adventure mystery game"></canvas>
+
+    <!-- HUD -->
+    <div class="hud">
+      <div class="hud-group">
+        <div class="pill" title="Jeev / Hearts">
+          <span class="hearts" id="heartsDisplay">❤️❤️❤️</span>
+          <span id="shieldBadge" style="display:none;color:#38e4c8;margin-left:2px;">🛡️</span>
+        </div>
+        <div class="pill gold">
+          <span>Score:</span>
+          <span id="scoreDisplay">0</span>
+        </div>
+        <div class="pill teal" id="cluePill">
+          <span>📜</span>
+          <span id="clueDisplay">0/3</span>
+        </div>
+        <div class="pill" id="zonePill" style="color:#dbe6ff;">
+          <span id="zoneDisplay">Dhukyatil Killa</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <button class="icon-btn" id="journalBtn" title="Rahasya Diary">📖 Purave</button>
+        <button class="icon-btn" id="muteBtn" title="Awaj chalu/band">🔊</button>
+        <button class="icon-btn" id="pauseBtn" title="Thambva">⏸️</button>
+      </div>
+    </div>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <!-- On-screen Touch Controls -->
+    <div class="touch-controls">
+      <button class="touch-btn" id="btnSlide" aria-label="Slide">⬇ Slide</button>
+      <button class="touch-btn" id="btnJump" aria-label="Jump">⬆ Jump</button>
+    </div>
+    <div class="controls-hint">
+      Space / ↑ / W = Jump (2x = Double Jump) &nbsp;•&nbsp; ↓ / S = Slide &nbsp;•&nbsp; P = Pause
+    </div>
+
+    <!-- Start Overlay -->
+    <div class="overlay" id="startOverlay">
+      <div class="card">
+        <div class="badge">Sahyadri Mystery Runner</div>
+        <h1 class="title">Kille Rahasya</h1>
+        <p class="subtitle">
+          Dhukyatil prachin killyavar dhavat <strong>Rahasya Patre (Clues)</strong> gola kara,
+          <strong>Gupit Darwajanchi</strong> kodi sodva ani <strong>Suvarna Rajmudra</strong> shodha!
+        </p>
+        <div class="key-legend">
+          <span><span class="kbd">Space / ↑</span> Jump (Double Jump!)</span>
+          <span><span class="kbd">↓ / S</span> Slide</span>
+          <span><span class="kbd">📜</span> Clue = Kode</span>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-val" id="startBestScore">0</div>
+            <div class="stat-lbl">Sarvottam Score</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val">3</div>
+            <div class="stat-lbl">Rahasya Adhyay</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val">❤️❤️❤️</div>
+            <div class="stat-lbl">Jeev</div>
+          </div>
+        </div>
+        <button class="btn-primary" id="startBtn">▶ Sahas Suru Kara</button>
+      </div>
+    </div>
+
+    <!-- Riddle / Mystery Gate Modal -->
+    <div class="overlay hidden" id="riddleOverlay">
+      <div class="card">
+        <div class="badge" id="riddleChapterBadge">Rahasya Darwaja • Adhyay 1</div>
+        <h2 class="title" style="font-size:24px;" id="riddleTitle">Prachin Darwajache Kode</h2>
+        <p class="subtitle" style="margin-bottom:8px;" id="riddleStory"></p>
+        <div class="riddle-box" id="riddleQuestion"></div>
+        <div class="choice-list" id="riddleChoices"></div>
+        <div class="riddle-feedback" id="riddleFeedback"></div>
+      </div>
+    </div>
+
+    <!-- Journal / Clue Diary Modal -->
+    <div class="overlay hidden" id="journalOverlay">
+      <div class="card">
+        <div class="badge">Rahasya Diary</div>
+        <h2 class="title" style="font-size:24px;">Milalele Purave</h2>
+        <div class="journal-list" id="journalList"></div>
+        <button class="btn-primary" id="closeJournalBtn">Chalu Theva</button>
+      </div>
+    </div>
+
+    <!-- Pause Modal -->
+    <div class="overlay hidden" id="pauseOverlay">
+      <div class="card">
+        <div class="badge">Game Thambavla</div>
+        <h2 class="title" style="font-size:26px;">Thoda Visava</h2>
+        <p class="subtitle">Tujhi dhav ani rahasyancha shodh ithech thambavla aahe.</p>
+        <button class="btn-primary" id="resumeBtn">▶ Pudhe Dhava</button>
+        <button class="btn-secondary" id="restartFromPauseBtn">↺ Punha Suru Kara</button>
+      </div>
+    </div>
+
+    <!-- Game Over / Victory Modal -->
+    <div class="overlay hidden" id="endOverlay">
+      <div class="card">
+        <div class="badge" id="endBadge">Pravas Sampla</div>
+        <h2 class="title" style="font-size:28px;" id="endTitle">Punha Prayatna Kara!</h2>
+        <p class="subtitle" id="endSubtitle"></p>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-val" id="endScore">0</div>
+            <div class="stat-lbl">Score</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="endBest">0</div>
+            <div class="stat-lbl">Best Score</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="endArtifacts">0/3</div>
+            <div class="stat-lbl">Khajina</div>
+          </div>
+        </div>
+        <button class="btn-primary" id="restartBtn">↺ Punha Khela</button>
+        <button class="btn-secondary" id="continueEndlessBtn" style="display:none;">🚀 Endless Mode Pudhe Chalu Theva</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ---------- Audio Engine (Web Audio API) ----------
+      const AudioFX = {
+        ctx: null,
+        muted: false,
+        init() {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        },
+        playTone(freq, dur, type = 'sine', gainVal = 0.08, endFreq = null) {
+          if (this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (endFreq !== null) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + dur);
+          }
+          gain.gain.setValueAtTime(gainVal, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + dur);
+        },
+        jump(isDouble) {
+          this.init();
+          if (isDouble) {
+            this.playTone(420, 0.14, 'triangle', 0.09, 760);
+          } else {
+            this.playTone(230, 0.12, 'triangle', 0.08, 480);
+          }
+        },
+        slide() {
+          this.init();
+          this.playTone(170, 0.11, 'sawtooth', 0.035, 95);
+        },
+        coin() {
+          this.init();
+          this.playTone(880, 0.07, 'sine', 0.06, 1180);
+          setTimeout(() => this.playTone(1320, 0.11, 'sine', 0.055), 45);
+        },
+        clue() {
+          this.init();
+          this.playTone(523, 0.12, 'triangle', 0.08);
+          setTimeout(() => this.playTone(659, 0.12, 'triangle', 0.08), 80);
+          setTimeout(() => this.playTone(784, 0.22, 'triangle', 0.09), 160);
+        },
+        shield() {
+          this.init();
+          this.playTone(360, 0.18, 'sine', 0.08, 660);
+          setTimeout(() => this.playTone(660, 0.24, 'triangle', 0.07, 920), 100);
+        },
+        hit() {
+          this.init();
+          this.playTone(160, 0.22, 'sawtooth', 0.11, 55);
+        },
+        unlock() {
+          this.init();
+          const notes = [523, 659, 784, 1046];
+          notes.forEach((n, i) => {
+            setTimeout(() => this.playTone(n, 0.24, 'triangle', 0.08), i * 95);
+          });
+        },
+        wrong() {
+          this.init();
+          this.playTone(220, 0.18, 'square', 0.06, 150);
+        },
+        step() {
+          this.playTone(110 + Math.random() * 25, 0.03, 'triangle', 0.02, 70);
+        }
+      };
+
+      // ---------- Chapters / Mysteries Data ----------
+      const CHAPTERS = [
+        {
+          id: 1,
+          name: 'Dhukyatil Killa',
+          cluesNeeded: 3,
+          artifact: 'Chandi Divya (Silver Lantern)',
+          artifactNote: 'Killyachya burujavarun dhukyat vicharnara rasta dakhavnara prachin diva.',
+          skyTop: '#0d1532',
+          skyMid: '#1f2b54',
+          skyBot: '#161b30',
+          moonColor: '#fff2c9',
+          fogColor: 'rgba(130, 165, 220, 0.12)',
+          farHill: '#131d38',
+          midHill: '#1b2644',
+          stoneTop: '#4c5778',
+          stoneBody: '#272f47',
+          accent: '#f6c453',
+          clueLore: [
+            'Purava 1: Burujavar ek shilalekh aahe — "Ratricha prakash tujhi savli banato."',
+            'Purava 2: Dhukyatil payrya chandrakade jatat.',
+            'Purava 3: Darwajyavar ek vel ani chandrache chitra korle aahe.'
+          ],
+          story: 'Dhukyatil prachin darwajyane tujha rasta adavla aahe. Tyavar ek kode korle aahe:',
+          question: '"Mi tujhyasobat divsa dhavto, ratri andharat gayab hoto. Mala kadhi pakdu shakat nahis. Mi kon?"',
+          choices: [
+            { text: 'Savli (Shadow)', ok: true },
+            { text: 'Vara (Wind)', ok: false },
+            { text: 'Nadi (River)', ok: false }
+          ],
+          solvedMsg: 'Barobar! Savli! Darwaja ughadla ani tula Chandi Divya milala! (+1 Heart, +300)'
+        },
+        {
+          id: 2,
+          name: 'Gupit Guha',
+          cluesNeeded: 4,
+          artifact: 'Nilam Chavi (Sapphire Key)',
+          artifactNote: 'Guhetil chandanichya khalchya dagdat lapleli rahasyamay chavi.',
+          skyTop: '#160d18',
+          skyMid: '#2b1a24',
+          skyBot: '#140f17',
+          moonColor: '#ffb87a',
+          fogColor: 'rgba(255, 160, 90, 0.08)',
+          farHill: '#1c121e',
+          midHill: '#2c1c28',
+          stoneTop: '#6b4f58',
+          stoneBody: '#2d2027',
+          accent: '#ff9b54',
+          clueLore: [
+            'Purava 1: Guhetil mashalichi jyot haluvar halat aahe.',
+            'Purava 2: Dagdi bhintivar "Ji jasti vadhate, ti kami hot jate" asa lihila aahe.',
+            'Purava 3: Mashalichya khali ek chhota petara aahe.',
+            'Purava 4: Tya petyavar nilamacha ranga chamkatoy.'
+          ],
+          story: 'Gupit guhechya shevti ek bhadbhadnarya mashalincha darwaja aahe:',
+          question: '"Mi jastit jast khato, pan pani pit nahi. Pani pyalo tar marun jato. Mi kon?"',
+          choices: [
+            { text: 'Chandra', ok: false },
+            { text: 'Ag / Jyot (Fire)', ok: true },
+            { text: 'Raja', ok: false }
+          ],
+          solvedMsg: 'Shabbas! Ag! Nilam Chavi milali ani tujhi shakti vadhli! (+1 Heart, +400)'
+        },
+        {
+          id: 3,
+          name: 'Chandrapur Mandir',
+          cluesNeeded: 5,
+          artifact: 'Suvarna Rajmudra (Golden Seal)',
+          artifactNote: 'Kille Rahasyacha sarvat motha khajina — prachin Sahyadri rajanchi shahi mudra!',
+          skyTop: '#071b24',
+          skyMid: '#123640',
+          skyBot: '#0a1e24',
+          moonColor: '#d7fff7',
+          fogColor: 'rgba(65, 224, 198, 0.11)',
+          farHill: '#0b242c',
+          midHill: '#12343d',
+          stoneTop: '#457a7e',
+          stoneBody: '#1e3a40',
+          accent: '#38e4c8',
+          clueLore: [
+            'Purava 1: Mandirachya khambanvar nakashacha ek bhag aahe.',
+            'Purava 2: "Jyachya kade kan nahit pan sagla aikto" asa shloka aahe.',
+            'Purava 3: Garbhagruhat chandi cha ghanta aahe.',
+            'Purava 4: Chandraprakash ekach dagdavar padto.',
+            'Purava 5: Suvarna Rajmudra ya shevtchya darwajya mage aahe!'
+          ],
+          story: 'Shevtcha rahasya darwaja! Suvarna Rajmudra fakt ekach uttaravar aahe:',
+          question: '"Mala bolayla tond nahi, aikayla kan nahi. Pan tu kahi bollas tar mi tech punha sangto. Mi kon?"',
+          choices: [
+            { text: 'Aarsa (Mirror)', ok: false },
+            { text: 'Pratidhvani (Echo)', ok: true },
+            { text: 'Tara (Star)', ok: false }
+          ],
+          solvedMsg: 'Adbhut! Pratidhvani! Tu Suvarna Rajmudra jinkli aahes! (+600 Bonus)'
+        }
+      ];
+
+      // ---------- DOM Refs ----------
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const heartsDisplay = document.getElementById('heartsDisplay');
+      const shieldBadge = document.getElementById('shieldBadge');
+      const scoreDisplay = document.getElementById('scoreDisplay');
+      const clueDisplay = document.getElementById('clueDisplay');
+      const zoneDisplay = document.getElementById('zoneDisplay');
+      const toastEl = document.getElementById('toast');
+
+      const startOverlay = document.getElementById('startOverlay');
+      const riddleOverlay = document.getElementById('riddleOverlay');
+      const journalOverlay = document.getElementById('journalOverlay');
+      const pauseOverlay = document.getElementById('pauseOverlay');
+      const endOverlay = document.getElementById('endOverlay');
+
+      const startBestScore = document.getElementById('startBestScore');
+      const endBadge = document.getElementById('endBadge');
+      const endTitle = document.getElementById('endTitle');
+      const endSubtitle = document.getElementById('endSubtitle');
+      const endScore = document.getElementById('endScore');
+      const endBest = document.getElementById('endBest');
+      const endArtifacts = document.getElementById('endArtifacts');
+      const continueEndlessBtn = document.getElementById('continueEndlessBtn');
+
+      const muteBtn = document.getElementById('muteBtn');
+      const pauseBtn = document.getElementById('pauseBtn');
+      const journalBtn = document.getElementById('journalBtn');
+      const closeJournalBtn = document.getElementById('closeJournalBtn');
+
+      const btnJump = document.getElementById('btnJump');
+      const btnSlide = document.getElementById('btnSlide');
+
+      // ---------- Persistent Best Score ----------
+      let bestScore = 0;
+      try {
+        bestScore = parseInt(localStorage.getItem('kille_rahasya_best') || '0', 10) || 0;
+      } catch (e) {
+        bestScore = 0;
+      }
+      startBestScore.textContent = String(bestScore);
+
+      // ---------- Viewport & Sizing ----------
+      let W = 800;
+      let H = 500;
+      let DPR = 1;
+      let groundY = 390;
+
+      function resizeCanvas() {
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth;
+        H = window.innerHeight;
+        canvas.width = Math.floor(W * DPR);
+        canvas.height = Math.floor(H * DPR);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        groundY = Math.round(H * 0.78);
+        if (player.y > groundY - player.h && player.grounded) {
+          player.y = groundY - player.h;
+        }
+      }
+
+      // ---------- Game State ----------
+      let state = 'start'; // start | playing | paused | riddle | journal | victory | gameover
+      let resumeState = 'playing';
+      let rafId = null;
+      let lastTime = 0;
+      let worldTime = 0;
+
+      let score = 0;
+      let distance = 0;
+      let speed = 340;
+      let baseSpeed = 340;
+      let hearts = 3;
+      let maxHearts = 3;
+      let hasShield = false;
+      let invulnTimer = 0;
+      let shakeTimer = 0;
+      let flashTimer = 0;
+
+      let chapterIdx = 0;
+      let endlessMode = false;
+      let cluesCollectedInChapter = 0;
+      let unlockedArtifacts = [];
+      let collectedClueLogs = [];
+
+      let spawnTimer = 0.8;
+      let decorTimer = 0.1;
+      let stepTimer = 0;
+      let toastTimer = null;
+
+      // Entities
+      let obstacles = [];
+      let pickups = [];
+      let particles = [];
+      let gaps = [];
+      let torches = [];
+      let stars = [];
+      let fireflies = [];
+
+      const player = {
+        x: 110,
+        y: 0,
+        w: 36,
+        h: 62,
+        vy: 0,
+        grounded: true,
+        jumpsLeft: 2,
+        sliding: false,
+        slideTimer: 0,
+        runPhase: 0,
+        scarf: []
+      };
+
+      function initAtmosphere() {
+        stars = [];
+        for (let i = 0; i < 65; i++) {
+          stars.push({
+            x: Math.random(),
+            y: Math.random() * 0.55,
+            r: 0.8 + Math.random() * 1.9,
+            tw: Math.random() * Math.PI * 2
+          });
+        }
+        fireflies = [];
+        for (let i = 0; i < 20; i++) {
+          fireflies.push({
+            x: Math.random() * W,
+            y: Math.random() * (groundY - 40),
+            vx: -18 - Math.random() * 24,
+            vy: (Math.random() - 0.5) * 16,
+            p: Math.random() * Math.PI * 2
+          });
+        }
+        torches = [];
+        for (let x = 140; x < W + 240; x += 260) {
+          torches.push({ x });
+        }
+      }
+
+      function currentChapter() {
+        return CHAPTERS[Math.min(chapterIdx, CHAPTERS.length - 1)];
+      }
+
+      function showToast(msg, dur = 2400) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('show');
+        }, dur);
+      }
+
+      function updateHUD() {
+        heartsDisplay.textContent = '❤️'.repeat(Math.max(0, hearts)) + '🖤'.repeat(Math.max(0, maxHearts - hearts));
+        shieldBadge.style.display = hasShield ? 'inline' : 'none';
+        scoreDisplay.textContent = String(Math.floor(score));
+
+        const ch = currentChapter();
+        zoneDisplay.textContent = endlessMode ? 'Endless Rahasya' : ch.name;
+        if (endlessMode) {
+          clueDisplay.textContent = `${unlockedArtifacts.length}/3 ★`;
+        } else {
+          clueDisplay.textContent = `${cluesCollectedInChapter}/${ch.cluesNeeded}`;
+        }
+      }
+
+      function saveBestScore() {
+        const s = Math.floor(score);
+        if (s > bestScore) {
+          bestScore = s;
+          try {
+            localStorage.setItem('kille_rahasya_best', String(bestScore));
+          } catch (e) {}
+          startBestScore.textContent = String(bestScore);
+        }
+      }
+
+      function resetGame() {
+        score = 0;
+        distance = 0;
+        baseSpeed = Math.max(310, Math.min(400, W * 0.36));
+        speed = baseSpeed;
+        hearts = 3;
+        hasShield = false;
+        invulnTimer = 0;
+        shakeTimer = 0;
+        flashTimer = 0;
+
+        chapterIdx = 0;
+        endlessMode = false;
+        cluesCollectedInChapter = 0;
+        unlockedArtifacts = [];
+        collectedClueLogs = [];
+
+        obstacles = [];
+        pickups = [];
+        particles = [];
+        gaps = [];
+
+        player.x = Math.max(70, Math.min(150, W * 0.16));
+        player.w = 36;
+        player.h = 62;
+        player.y = groundY - player.h;
+        player.vy = 0;
+        player.grounded = true;
+        player.jumpsLeft = 2;
+        player.sliding = false;
+        player.slideTimer = 0;
+        player.runPhase = 0;
+        player.scarf = Array.from({ length: 7 }, (_, i) => ({ x: player.x - i * 8, y: player.y + 18 }));
+
+        spawnTimer = 0.85;
+        stepTimer = 0;
+        initAtmosphere();
+        updateHUD();
+      }
+
+      // ---------- Controls ----------
+      function triggerJump() {
+        if (state !== 'playing') return;
+        if (player.jumpsLeft > 0) {
+          const isDouble = !player.grounded;
+          player.sliding = false;
+          player.h = 62;
+          player.vy = isDouble ? -660 : -720;
+          player.grounded = false;
+          player.jumpsLeft -= 1;
+          AudioFX.jump(isDouble);
+          burstParticles(player.x + player.w / 2, player.y + player.h, isDouble ? '#38e4c8' : '#f6c453', isDouble ? 10 : 7);
+        }
+      }
+
+      function triggerSlide() {
+        if (state !== 'playing') return;
+        if (player.grounded) {
+          player.sliding = true;
+          player.slideTimer = 0.58;
+          player.h = 34;
+          player.y = groundY - player.h;
+          AudioFX.slide();
+          burstParticles(player.x + 8, groundY - 4, '#cfd8ee', 5);
+        } else {
+          // fast drop
+          player.vy = Math.max(player.vy, 760);
+        }
+      }
+
+      window.addEventListener('keydown', (e) => {
+        if (['Space', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyS'].includes(e.code)) {
+          e.preventDefault();
+        }
+        if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+          if (state === 'start') {
+            startGame();
+          } else {
+            triggerJump();
+          }
+        } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+          triggerSlide();
+        } else if (e.code === 'KeyP') {
+          togglePause();
+        }
+      });
+
+      btnJump.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        btnJump.classList.add('pressed');
+        triggerJump();
+      });
+      btnJump.addEventListener('pointerup', () => btnJump.classList.remove('pressed'));
+      btnJump.addEventListener('pointerleave', () => btnJump.classList.remove('pressed'));
+
+      btnSlide.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        btnSlide.classList.add('pressed');
+        triggerSlide();
+      });
+      btnSlide.addEventListener('pointerup', () => btnSlide.classList.remove('pressed'));
+      btnSlide.addEventListener('pointerleave', () => btnSlide.classList.remove('pressed'));
+
+      // Swipe support on canvas
+      let touchStartY = null;
+      canvas.addEventListener('pointerdown', (e) => {
+        if (state !== 'playing') return;
+        touchStartY = e.clientY;
+        AudioFX.init();
+      });
+      canvas.addEventListener('pointerup', (e) => {
+        if (state !== 'playing' || touchStartY === null) return;
+        const dy = e.clientY - touchStartY;
+        if (dy > 36) triggerSlide();
+        else triggerJump();
+        touchStartY = null;
+      });
+
+      // UI Buttons
+      function startGame() {
+        AudioFX.init();
+        resetGame();
+        hideAllOverlays();
+        state = 'playing';
+        showToast('Adhyay 1: Dhukyatil Killa — 3 Rahasya Patre gola kara!');
+      }
+
+      document.getElementById('startBtn').addEventListener('click', startGame);
+      document.getElementById('restartBtn').addEventListener('click', startGame);
+      document.getElementById('restartFromPauseBtn').addEventListener('click', startGame);
+
+      continueEndlessBtn.addEventListener('click', () => {
+        hideAllOverlays();
+        endlessMode = true;
+        state = 'playing';
+        showToast('Endless Rahasya Mode suru! Sarvottam score banva!');
+        updateHUD();
+      });
+
+      function hideAllOverlays() {
+        startOverlay.classList.add('hidden');
+        riddleOverlay.classList.add('hidden');
+        journalOverlay.classList.add('hidden');
+        pauseOverlay.classList.add('hidden');
+        endOverlay.classList.add('hidden');
+      }
+
+      function togglePause() {
+        if (state === 'playing') {
+          state = 'paused';
+          pauseOverlay.classList.remove('hidden');
+        } else if (state === 'paused') {
+          state = 'playing';
+          pauseOverlay.classList.add('hidden');
+        }
+      }
+
+      pauseBtn.addEventListener('click', togglePause);
+      document.getElementById('resumeBtn').addEventListener('click', () => {
+        pauseOverlay.classList.add('hidden');
+        state = 'playing';
+      });
+
+      muteBtn.addEventListener('click', () => {
+        AudioFX.muted = !AudioFX.muted;
+        muteBtn.textContent = AudioFX.muted ? '🔇' : '🔊';
+        if (!AudioFX.muted) AudioFX.init();
+      });
+
+      journalBtn.addEventListener('click', () => {
+        if (state === 'riddle') return;
+        resumeState = state;
+        state = 'journal';
+        renderJournal();
+        journalOverlay.classList.remove('hidden');
+      });
+
+      closeJournalBtn.addEventListener('click', () => {
+        journalOverlay.classList.add('hidden');
+        state = resumeState === 'journal' ? 'playing' : resumeState;
+      });
+
+      function renderJournal() {
+        const list = document.getElementById('journalList');
+        list.innerHTML = '';
+
+        CHAPTERS.forEach((ch, idx) => {
+          const unlocked = unlockedArtifacts.includes(ch.artifact);
+          const item = document.createElement('div');
+          item.className = 'journal-item' + (unlocked ? '' : ' locked');
+          item.innerHTML = `
+            <div class="journal-item-title">${unlocked ? '✨ ' + ch.artifact : '🔒 Adhyay ' + ch.id + ': ' + ch.name}</div>
+            <div class="journal-item-desc">${unlocked ? ch.artifactNote : 'Rahasya Darwaja ughadnyasathi ' + ch.cluesNeeded + ' patre gola kara.'}</div>
+          `;
+          list.appendChild(item);
+        });
+
+        if (collectedClueLogs.length > 0) {
+          const recent = document.createElement('div');
+          recent.className = 'journal-item';
+          recent.innerHTML = `
+            <div class="journal-item-title">📜 Tujhe Shevtche Purave (${collectedClueLogs.length})</div>
+            <div class="journal-item-desc">${collectedClueLogs.slice(-3).join('<br>')}</div>
+          `;
+          list.appendChild(recent);
+        }
+      }
+
+      // ---------- Mystery Riddle Gate ----------
+      function openRiddleModal() {
+        const ch = currentChapter();
+        state = 'riddle';
+        obstacles = [];
+        gaps = [];
+
+        document.getElementById('riddleChapterBadge').textContent = `Rahasya Darwaja • Adhyay ${ch.id}`;
+        document.getElementById('riddleTitle').textContent = `${ch.name} — Gupit Kode`;
+        document.getElementById('riddleStory').textContent = ch.story;
+        document.getElementById('riddleQuestion').textContent = ch.question;
+        const feedback = document.getElementById('riddleFeedback');
+        feedback.textContent = '';
+
+        const choicesEl = document.getElementById('riddleChoices');
+        choicesEl.innerHTML = '';
+
+        ch.choices.forEach((choice) => {
+          const btn = document.createElement('button');
+          btn.className = 'choice-btn';
+          btn.textContent = choice.text;
+          btn.addEventListener('click', () => {
+            if (choice.ok) {
+              btn.classList.add('correct');
+              feedback.style.color = '#38e4c8';
+              feedback.textContent = ch.solvedMsg;
+              AudioFX.unlock();
+              Array.from(choicesEl.children).forEach(c => c.disabled = true);
+
+              setTimeout(() => {
+                unlockedArtifacts.push(ch.artifact);
+                score += ch.id === 1 ? 300 : ch.id === 2 ? 400 : 600;
+                hearts = Math.min(maxHearts, hearts + 1);
+                riddleOverlay.classList.add('hidden');
+                burstParticles(W * 0.5, H * 0.45, '#f6c453', 28);
+
+                if (chapterIdx < CHAPTERS.length - 1) {
+                  chapterIdx += 1;
+                  cluesCollectedInChapter = 0;
+                  baseSpeed += 26;
+                  state = 'playing';
+                  showToast(`Adhyay ${chapterIdx + 1}: ${currentChapter().name} suru!`, 2800);
+                } else {
+                  saveBestScore();
+                  state = 'victory';
+                  endBadge.textContent = 'Rahasya Ulgadle! 🎉';
+                  endTitle.textContent = 'Suvarna Rajmudra Milali!';
+                  endSubtitle.textContent = 'Tu Sahyadri killyachi tinhi rahasya kodi sodvun shahi khajina jinkla aahes!';
+                  endScore.textContent = String(Math.floor(score));
+                  endBest.textContent = String(bestScore);
+                  endArtifacts.textContent = `${unlockedArtifacts.length}/3`;
+                  continueEndlessBtn.style.display = 'block';
+                  endOverlay.classList.remove('hidden');
+                }
+                updateHUD();
+              }, 1150);
+            } else {
+              btn.classList.add('wrong');
+              btn.disabled = true;
+              feedback.style.color = '#ff8787';
+              feedback.textContent = 'Chukiche uttar! Puravyancha vichar karun punha prayatna kar.';
+              AudioFX.wrong();
+            }
+          });
+          choicesEl.appendChild(btn);
+        });
+
+        riddleOverlay.classList.remove('hidden');
+      }
+
+      // ---------- Particles ----------
+      function burstParticles(x, y, color, count = 10) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 60 + Math.random() * 210;
+          particles.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 60,
+            life: 0.35 + Math.random() * 0.35,
+            maxLife: 0.7,
+            r: 2.2 + Math.random() * 3.4,
+            color
+          });
+        }
+      }
+
+      // ---------- Spawner ----------
+      function spawnWave() {
+        const ch = currentChapter();
+        const r = Math.random();
+        const x = W + 90;
+
+        // Avoid spawning on top of an existing gap
+        if (r < 0.20 && distance > 180) {
+          // Chasm / Gap
+          const gapW = 105 + Math.random() * 48 + Math.min(35, chapterIdx * 10);
+          gaps.push({ x, w: gapW });
+          // Coin arc over gap
+          for (let i = 0; i < 3; i++) {
+            pickups.push({
+              type: 'coin',
+              x: x + (gapW * (i + 0.5)) / 3,
+              y: groundY - 95 - (i === 1 ? 30 : 0),
+              r: 10,
+              bob: i * 0.6
+            });
+          }
+          spawnTimer = 1.45 + Math.random() * 0.45;
+          return;
+        }
+
+        if (r < 0.48) {
+          // Stone Pillar / Crate (jump over)
+          const h = 42 + Math.random() * 24;
+          const w = 34 + Math.random() * 18;
+          obstacles.push({ type: 'pillar', x, y: groundY - h, w, h });
+          pickups.push({ type: 'coin', x: x + w / 2, y: groundY - h - 46, r: 10, bob: Math.random() * 3 });
+        } else if (r < 0.74) {
+          // Low hanging arch / beam (slide under!)
+          obstacles.push({ type: 'beam', x, y: groundY - 102, w: 66, h: 56 });
+          pickups.push({ type: 'coin', x: x + 33, y: groundY - 22, r: 10, bob: Math.random() * 3 });
+        } else {
+          // Flying bat / spirit at mid height
+          const lowFly = Math.random() < 0.5;
+          obstacles.push({
+            type: 'bat',
+            x,
+            y: lowFly ? groundY - 46 : groundY - 98,
+            w: 44,
+            h: 28,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+
+        // Clue Scroll or Shield chance
+        const needClue = !endlessMode && cluesCollectedInChapter < ch.cluesNeeded;
+        const activeClueOnScreen = pickups.some(p => p.type === 'clue');
+        if (needClue && !activeClueOnScreen && Math.random() < 0.52) {
+          const high = Math.random() < 0.55;
+          pickups.push({
+            type: 'clue',
+            x: x + 150,
+            y: high ? groundY - 135 : groundY - 62,
+            r: 16,
+            bob: 0
+          });
+        } else if (!hasShield && Math.random() < 0.08 && !pickups.some(p => p.type === 'shield')) {
+          pickups.push({
+            type: 'shield',
+            x: x + 160,
+            y: groundY - 115,
+            r: 14,
+            bob: 0
+          });
+        } else if (Math.random() < 0.65) {
+          for (let i = 0; i < 3; i++) {
+            pickups.push({
+              type: 'coin',
+              x: x + 120 + i * 34,
+              y: groundY - 56,
+              r: 10,
+              bob: i * 0.5
+            });
+          }
+        }
+
+        const paceScale = Math.max(0.75, 1 - chapterIdx * 0.08 - (endlessMode ? 0.1 : 0));
+        spawnTimer = (1.15 + Math.random() * 0.55) * paceScale;
+      }
+
+      // ---------- Damage & End ----------
+      function takeDamage(reason) {
+        if (invulnTimer > 0) return;
+        if (hasShield) {
+          hasShield = false;
+          invulnTimer = 1.1;
+          shakeTimer = 0.2;
+          burstParticles(player.x + player.w / 2, player.y + player.h / 2, '#38e4c8', 18);
+          AudioFX.hit();
+          showToast('Kavachane tula vachavla!');
+          updateHUD();
+          return;
+        }
+        hearts -= 1;
+        invulnTimer = 1.35;
+        shakeTimer = 0.28;
+        flashTimer = 0.2;
+        AudioFX.hit();
+        burstParticles(player.x + player.w / 2, player.y + player.h / 2, '#ff6b6b', 16);
+        updateHUD();
+
+        if (hearts <= 0) {
+          saveBestScore();
+          state = 'gameover';
+          endBadge.textContent = 'Pravas Sampla';
+          endTitle.textContent = 'Punha Prayatna Kara!';
+          endSubtitle.textContent = reason || 'Dhukyatil killa azunahi tujhya rahasyachya shodhachi vat pahato aahe.';
+          endScore.textContent = String(Math.floor(score));
+          endBest.textContent = String(bestScore);
+          endArtifacts.textContent = `${unlockedArtifacts.length}/3`;
+          continueEndlessBtn.style.display = 'none';
+          endOverlay.classList.remove('hidden');
+        }
+      }
+
+      // ---------- Update Loop ----------
+      function update(dt) {
+        worldTime += dt;
+
+        // Ambient fireflies
+        fireflies.forEach((f) => {
+          f.x += f.vx * dt;
+          f.y += Math.sin(worldTime * 2 + f.p) * 14 * dt;
+          if (f.x < -10) {
+            f.x = W + 10;
+            f.y = 60 + Math.random() * (groundY - 100);
+          }
+        });
+
+        // Particles update always for smoothness
+        particles.forEach((p) => {
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 420 * dt;
+          p.life -= dt;
+        });
+        particles = particles.filter(p => p.life > 0);
+
+        if (state !== 'playing') return;
+
+        if (invulnTimer > 0) invulnTimer -= dt;
+        if (shakeTimer > 0) shakeTimer -= dt;
+        if (flashTimer > 0) flashTimer -= dt;
+
+        speed = Math.min(590, baseSpeed + distance * 0.045);
+        distance += speed * dt * 0.06;
+        score += dt * (12 + chapterIdx * 4);
+
+        // Player slide timer
+        if (player.sliding) {
+          player.slideTimer -= dt;
+          if (player.slideTimer <= 0) {
+            player.sliding = false;
+            player.h = 62;
+            player.y = groundY - player.h;
+          }
+        }
+
+        // Check if over a gap
+        const pCenter = player.x + player.w * 0.5;
+        const overGap = gaps.some(g => pCenter > g.x + 12 && pCenter < g.x + g.w - 12);
+
+        // Player physics
+        const gravity = 1950;
+        player.vy += gravity * dt;
+        player.y += player.vy * dt;
+
+        if (!overGap && player.y >= groundY - player.h) {
+          player.y = groundY - player.h;
+          player.vy = 0;
+          player.grounded = true;
+          player.jumpsLeft = 2;
+        } else if (overGap && player.y >= groundY - player.h) {
+          player.grounded = false;
+        }
+
+        // Fell into chasm
+        if (player.y > H + 60) {
+          takeDamage('Tu ek khol darit padla!');
+          if (state === 'playing') {
+            player.y = groundY - player.h - 40;
+            player.vy = -250;
+            player.jumpsLeft = 2;
+            gaps = gaps.filter(g => g.x > player.x + 160 || g.x + g.w < player.x - 40);
+          }
+        }
+
+        // Running animation & footsteps
+        if (player.grounded && !player.sliding) {
+          player.runPhase += dt * (speed / 28);
+          stepTimer -= dt;
+          if (stepTimer <= 0) {
+            AudioFX.step();
+            stepTimer = Math.max(0.18, 0.34 - (speed - 310) * 0.0004);
+          }
+        }
+
+        // Flowing scarf trail
+        const anchorX = player.x + 10;
+        const anchorY = player.y + (player.sliding ? 12 : 18);
+        if (player.scarf.length > 0) {
+          player.scarf[0].x = anchorX;
+          player.scarf[0].y = anchorY;
+          for (let i = 1; i < player.scarf.length; i++) {
+            const prev = player.scarf[i - 1];
+            const cur = player.scarf[i];
+            cur.x += (prev.x - 9 - cur.x) * Math.min(1, dt * 18);
+            cur.y += (prev.y + Math.sin(worldTime * 15 + i * 0.8) * 3.5 - cur.y) * Math.min(1, dt * 16);
+          }
+        }
+
+        // Move torches
+        torches.forEach(t => {
+          t.x -= speed * dt;
+          if (t.x < -80) t.x = W + 120 + Math.random() * 80;
+        });
+
+        // Spawn obstacles & clues
+        spawnTimer -= dt;
+        if (spawnTimer <= 0) {
+          spawnWave();
+        }
+
+        // Move gaps
+        gaps.forEach(g => { g.x -= speed * dt; });
+        gaps = gaps.filter(g => g.x + g.w > -60);
+
+        // Move & collide obstacles
+        const px = player.x + 6;
+        const py = player.y + 5;
+        const pw = player.w - 12;
+        const ph = player.h - 8;
+
+        for (let i = obstacles.length - 1; i >= 0; i--) {
+          const o = obstacles[i];
+          o.x -= speed * dt;
+          if (o.type === 'bat') {
+            o.y += Math.sin(worldTime * 7 + o.phase) * 28 * dt;
+          }
+          if (o.x + o.w < -60) {
+            obstacles.splice(i, 1);
+            continue;
+          }
+          if (px < o.x + o.w - 4 && px + pw > o.x + 4 && py < o.y + o.h - 4 && py + ph > o.y + 4) {
+            takeDamage();
+            obstacles.splice(i, 1);
+          }
+        }
+
+        // Move & collect pickups
+        for (let i = pickups.length - 1; i >= 0; i--) {
+          const p = pickups[i];
+          p.x -= speed * dt;
+          if (p.x < -50) {
+            pickups.splice(i, 1);
+            continue;
+          }
+          const by = p.y + Math.sin(worldTime * 4 + p.bob) * 6;
+          const distX = (player.x + player.w / 2) - p.x;
+          const distY = (player.y + player.h / 2) - by;
+          if (Math.hypot(distX, distY) < p.r + 26) {
+            if (p.type === 'coin') {
+              score += 25;
+              AudioFX.coin();
+              burstParticles(p.x, by, '#ffe194', 6);
+            } else if (p.type === 'shield') {
+              hasShield = true;
+              score += 50;
+              AudioFX.shield();
+              burstParticles(p.x, by, '#38e4c8', 12);
+              showToast('Kavach (Shield) milala! 1 dhakka vachnar.');
+            } else if (p.type === 'clue') {
+              score += 120;
+              cluesCollectedInChapter += 1;
+              AudioFX.clue();
+              burstParticles(p.x, by, '#38e4c8', 18);
+              const ch = currentChapter();
+              const lore = ch.clueLore[Math.min(cluesCollectedInChapter - 1, ch.clueLore.length - 1)];
+              collectedClueLogs.push(lore);
+              showToast(lore, 3200);
+              updateHUD();
+
+              if (!endlessMode && cluesCollectedInChapter >= ch.cluesNeeded) {
+                pickups.splice(i, 1);
+                openRiddleModal();
+                return;
+              }
+            }
+            pickups.splice(i, 1);
+            updateHUD();
+          }
+        }
+
+        updateHUD();
+      }
+
+      // ---------- Drawing ----------
+      function drawMountains(yBase, amp, freq, speedFactor, color, towerFlag) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(0, H);
+        const offset = distance * speedFactor;
+        for (let x = 0; x <= W + 40; x += 36) {
+          const n = Math.sin((x + offset) * freq) * amp + Math.cos((x + offset) * freq * 0.52) * (amp * 0.5);
+          ctx.lineTo(x, yBase + n);
+        }
+        ctx.lineTo(W, H);
+        ctx.closePath();
+        ctx.fill();
+
+        if (towerFlag) {
+          // Silhouette Sahyadri fort towers
+          const span = 340;
+          const shift = ((offset * 0.65) % span);
+          for (let x = -shift; x < W + span; x += span) {
+            const ty = yBase - amp * 0.4;
+            ctx.fillRect(x + 90, ty - 52, 48, 90);
+            for (let b = 0; b < 3; b++) {
+              ctx.fillRect(x + 90 + b * 18, ty - 62, 11, 10);
+            }
+            ctx.fillRect(x + 138, ty - 26, 70, 64);
+          }
+        }
+      }
+
+      function drawGround(ch) {
+        // Draw stone rampart with gaps cut out
+        const segments = [];
+        let cursor = 0;
+        const sortedGaps = [...gaps].sort((a, b) => a.x - b.x);
+        sortedGaps.forEach((g) => {
+          if (g.x > cursor) segments.push([cursor, g.x]);
+          cursor = Math.max(cursor, g.x + g.w);
+        });
+        if (cursor < W + 40) segments.push([cursor, W + 40]);
+
+        segments.forEach(([sx, ex]) => {
+          const sw = ex - sx;
+          if (sw <= 0) return;
+          // Body
+          ctx.fillStyle = ch.stoneBody;
+          ctx.fillRect(sx, groundY, sw, H - groundY);
+
+          // Top lip
+          ctx.fillStyle = ch.stoneTop;
+          ctx.fillRect(sx, groundY, sw, 14);
+
+          // Subtle highlight line
+          ctx.fillStyle = 'rgba(255,255,255,0.12)';
+          ctx.fillRect(sx, groundY, sw, 2);
+
+          // Brick lines
+          ctx.strokeStyle = 'rgba(0,0,0,0.28)';
+          ctx.lineWidth = 2;
+          const brickW = 62;
+          const scroll = (distance * 16.5) % brickW;
+          for (let bx = sx - (sx % brickW) - scroll; bx < ex; bx += brickW) {
+            if (bx > sx && bx < ex) {
+              ctx.beginPath();
+              ctx.moveTo(bx, groundY + 14);
+              ctx.lineTo(bx, groundY + 46);
+              ctx.stroke();
+            }
+          }
+          ctx.beginPath();
+          ctx.moveTo(sx, groundY + 46);
+          ctx.lineTo(ex, groundY + 46);
+          ctx.stroke();
+        });
+      }
+
+      function drawTorches() {
+        torches.forEach((t) => {
+          const x = t.x;
+          const y = groundY;
+          const overGap = gaps.some(g => x > g.x - 16 && x < g.x + g.w + 16);
+          if (overGap) return;
+
+          // Pole
+          ctx.fillStyle = '#3a2c26';
+          ctx.fillRect(x - 3, y - 58, 6, 58);
+
+          // Flame glow
+          const flick = Math.sin(worldTime * 18 + x) * 4;
+          const grad = ctx.createRadialGradient(x, y - 64, 2, x, y - 64, 48 + flick);
+          grad.addColorStop(0, 'rgba(255, 215, 110, 0.55)');
+          grad.addColorStop(0.5, 'rgba(255, 130, 50, 0.16)');
+          grad.addColorStop(1, 'rgba(255, 130, 50, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(x, y - 64, 48 + flick, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Flame core
+          ctx.fillStyle = '#ff9f43';
+          ctx.beginPath();
+          ctx.moveTo(x - 6, y - 58);
+          ctx.quadraticCurveTo(x, y - 78 - flick * 0.6, x + 6, y - 58);
+          ctx.fill();
+          ctx.fillStyle = '#fff0a6';
+          ctx.beginPath();
+          ctx.arc(x, y - 61, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      function drawPlayer(ch) {
+        if (invulnTimer > 0 && Math.floor(worldTime * 18) % 2 === 0) return;
+
+        // Flowing scarf
+        if (player.scarf.length > 1) {
+          ctx.strokeStyle = ch.accent;
+          ctx.lineWidth = 7;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(player.scarf[0].x, player.scarf[0].y);
+          for (let i = 1; i < player.scarf.length; i++) {
+            ctx.lineTo(player.scarf[i].x, player.scarf[i].y);
+          }
+          ctx.stroke();
+        }
+
+        ctx.save();
+        const cx = player.x + player.w / 2;
+        const by = player.y + player.h;
+
+        // Ground shadow
+        if (player.y < groundY) {
+          const hDiff = Math.max(0, groundY - by);
+          ctx.fillStyle = `rgba(0,0,0,${Math.max(0.08, 0.35 - hDiff * 0.0018)})`;
+          ctx.beginPath();
+          ctx.ellipse(cx, groundY + 2, 18, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (player.sliding) {
+          // Sliding pose
+          ctx.fillStyle = '#25355a';
+          ctx.fillRect(player.x - 4, player.y + 12, 42, 16);
+          ctx.fillStyle = '#f2c19c';
+          ctx.beginPath();
+          ctx.arc(player.x + 12, player.y + 10, 10, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#e85d4a';
+          ctx.fillRect(player.x + 3, player.y + 3, 18, 5);
+        } else {
+          const swing = player.grounded ? Math.sin(player.runPhase) * 12 : 8;
+          // Back leg
+          ctx.strokeStyle = '#18233d';
+          ctx.lineWidth = 8;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(cx - 2, by - 22);
+          ctx.lineTo(cx - swing, by - 3);
+          ctx.stroke();
+
+          // Front leg
+          ctx.strokeStyle = '#273a66';
+          ctx.beginPath();
+          ctx.moveTo(cx + 2, by - 22);
+          ctx.lineTo(cx + swing, by - 3);
+          ctx.stroke();
+
+          // Tunic / torso
+          ctx.fillStyle = '#2f4578';
+          ctx.beginPath();
+          ctx.roundRect(cx - 12, by - 44, 24, 26, 7);
+          ctx.fill();
+
+          // Belt
+          ctx.fillStyle = '#f6c453';
+          ctx.fillRect(cx - 12, by - 27, 24, 4);
+
+          // Head
+          ctx.fillStyle = '#f4c7a1';
+          ctx.beginPath();
+          ctx.arc(cx + 1, by - 52, 10.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Adventurer turban / headband
+          ctx.fillStyle = '#d9534f';
+          ctx.fillRect(cx - 10, by - 60, 22, 6);
+
+          // Eye
+          ctx.fillStyle = '#161622';
+          ctx.beginPath();
+          ctx.arc(cx + 6, by - 52, 1.9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Shield aura
+        if (hasShield) {
+          ctx.strokeStyle = 'rgba(56, 228, 200, 0.85)';
+          ctx.fillStyle = 'rgba(56, 228, 200, 0.14)';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(cx, player.y + player.h / 2, player.sliding ? 28 : 38, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      function drawObstacles() {
+        obstacles.forEach((o) => {
+          if (o.type === 'pillar') {
+            ctx.fillStyle = '#3b425c';
+            ctx.beginPath();
+            ctx.roundRect(o.x, o.y, o.w, o.h, [8, 8, 2, 2]);
+            ctx.fill();
+            ctx.fillStyle = '#636e91';
+            ctx.fillRect(o.x + 2, o.y + 2, o.w - 4, 8);
+            // Mystery rune glow
+            ctx.fillStyle = '#f6c453';
+            ctx.fillRect(o.x + o.w / 2 - 2, o.y + 16, 4, Math.max(8, o.h - 24));
+          } else if (o.type === 'beam') {
+            // Hanging stone beam with chain
+            ctx.strokeStyle = '#6d7591';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(o.x + 12, 0);
+            ctx.lineTo(o.x + 12, o.y);
+            ctx.moveTo(o.x + o.w - 12, 0);
+            ctx.lineTo(o.x + o.w - 12, o.y);
+            ctx.stroke();
+
+            ctx.fillStyle = '#473d4f';
+            ctx.beginPath();
+            ctx.roundRect(o.x, o.y, o.w, o.h, 8);
+            ctx.fill();
+            // Warning spikes at bottom
+            ctx.fillStyle = '#e07a5f';
+            for (let sx = o.x + 6; sx < o.x + o.w - 8; sx += 14) {
+              ctx.beginPath();
+              ctx.moveTo(sx, o.y + o.h);
+              ctx.lineTo(sx + 6, o.y + o.h + 8);
+              ctx.lineTo(sx + 12, o.y + o.h);
+              ctx.fill();
+            }
+          } else if (o.type === 'bat') {
+            const cx = o.x + o.w / 2;
+            const cy = o.y + o.h / 2;
+            const wing = Math.sin(worldTime * 16 + o.phase) * 11;
+            ctx.fillStyle = '#1b132b';
+            ctx.strokeStyle = '#9d6bff';
+            ctx.lineWidth = 2;
+            // Wings
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.quadraticCurveTo(cx - 14, cy - 16 + wing, cx - 26, cy + wing);
+            ctx.lineTo(cx - 8, cy + 8);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.quadraticCurveTo(cx + 14, cy - 16 + wing, cx + 26, cy + wing);
+            ctx.lineTo(cx + 8, cy + 8);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Body & glowing eyes
+            ctx.beginPath();
+            ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#ff6b6b';
+            ctx.beginPath();
+            ctx.arc(cx - 3, cy - 1, 2, 0, Math.PI * 2);
+            ctx.arc(cx + 3, cy - 1, 2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        });
+      }
+
+      function drawPickups() {
+        pickups.forEach((p) => {
+          const y = p.y + Math.sin(worldTime * 4 + p.bob) * 6;
+          if (p.type === 'coin') {
+            ctx.fillStyle = '#f6c453';
+            ctx.beginPath();
+            ctx.arc(p.x, y, p.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fff0b3';
+            ctx.beginPath();
+            ctx.arc(p.x - 2, y - 2, p.r * 0.45, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (p.type === 'clue') {
+            // Glowing mystery scroll!
+            const glow = ctx.createRadialGradient(p.x, y, 4, p.x, y, 30);
+            glow.addColorStop(0, 'rgba(56, 228, 200, 0.75)');
+            glow.addColorStop(1, 'rgba(56, 228, 200, 0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(p.x, y, 30, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.save();
+            ctx.translate(p.x, y);
+            ctx.rotate(Math.sin(worldTime * 3) * 0.14);
+            ctx.fillStyle = '#ffefc2';
+            ctx.strokeStyle = '#38e4c8';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.roundRect(-12, -14, 24, 28, 5);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#2d4459';
+            ctx.fillRect(-7, -7, 14, 2.5);
+            ctx.fillRect(-7, -1, 14, 2.5);
+            ctx.fillRect(-7, 5, 9, 2.5);
+            ctx.restore();
+          } else if (p.type === 'shield') {
+            const glow = ctx.createRadialGradient(p.x, y, 3, p.x, y, 26);
+            glow.addColorStop(0, 'rgba(56, 228, 200, 0.7)');
+            glow.addColorStop(1, 'rgba(56, 228, 200, 0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(p.x, y, 26, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#38e4c8';
+            ctx.beginPath();
+            ctx.arc(p.x, y, 11, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#0d2630';
+            ctx.font = 'bold 12px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('+', p.x, y + 0.5);
+          }
+        });
+      }
+
+      function render() {
+        const ch = currentChapter();
+        ctx.save();
+        if (shakeTimer > 0) {
+          const mag = 7 * (shakeTimer / 0.28);
+          ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+        }
+
+        // Sky gradient
+        const sky = ctx.createLinearGradient(0, 0, 0, H);
+        sky.addColorStop(0, ch.skyTop);
+        sky.addColorStop(0.65, ch.skyMid);
+        sky.addColorStop(1, ch.skyBot);
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, H);
+
+        // Stars
+        stars.forEach((s) => {
+          const a = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(worldTime * 2.2 + s.tw));
+          ctx.fillStyle = `rgba(255, 250, 230, ${a})`;
+          ctx.beginPath();
+          ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Moon with soft halo
+        const mx = W * 0.78;
+        const my = H * 0.2;
+        const halo = ctx.createRadialGradient(mx, my, 18, mx, my, 120);
+        halo.addColorStop(0, ch.moonColor + '66');
+        halo.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(mx, my, 120, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = ch.moonColor;
+        ctx.beginPath();
+        ctx.arc(mx, my, 34, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Parallax mountains & fort silhouettes
+        drawMountains(groundY - 125, 42, 0.0045, 2.2, ch.farHill, false);
+        drawMountains(groundY - 62, 28, 0.007, 5.2, ch.midHill, true);
+
+        // Mist band
+        ctx.fillStyle = ch.fogColor;
+        ctx.fillRect(0, groundY - 82, W, 82);
+
+        // Ambient fireflies
+        fireflies.forEach((f) => {
+          const a = 0.25 + 0.65 * (0.5 + 0.5 * Math.sin(worldTime * 4 + f.p));
+          ctx.fillStyle = `rgba(255, 232, 130, ${a})`;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        drawGround(ch);
+        drawTorches();
+        drawPickups();
+        drawObstacles();
+        drawPlayer(ch);
+
+        // Particles
+        particles.forEach((p) => {
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+
+        if (flashTimer > 0) {
+          ctx.fillStyle = `rgba(255, 90, 90, ${flashTimer * 0.85})`;
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        ctx.restore();
+      }
+
+      function loop(ts) {
+        if (!lastTime) lastTime = ts;
+        const dt = Math.min(0.05, (ts - lastTime) / 1000);
+        lastTime = ts;
+        update(dt);
+        render();
+        rafId = requestAnimationFrame(loop);
+      }
+
+      // ---------- Boot ----------
+      window.addEventListener('resize', resizeCanvas);
+      window.onload = () => {
+        resizeCanvas();
+        resetGame();
+        if (rafId) cancelAnimationFrame(rafId);
+        lastTime = 0;
+        rafId = requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>
